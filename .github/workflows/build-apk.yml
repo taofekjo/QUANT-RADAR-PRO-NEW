@@ -84,3 +84,5 @@ jobs:
           path: release-apk/*.apk
           if-no-files-found: error
           retention-days: 14
+
+# Re-trigger build after Android SDK setup correction.
