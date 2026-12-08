@@ -1,17 +1,38 @@
-# QUANT RADAR PRO — Pre-Explosion Web Scanner
+# QUANT RADAR PRO — Pre-Explosion Intelligence PWA
 
-Isolated PWA workspace on `feature/quant-radar-pre-explosion-web`; existing Android project and `main` remain untouched.
+Isolated implementation branch: `feature/quant-radar-pre-explosion-web`. The Android project and `main` branch are not modified.
 
-## Included
-- Responsive Arabic-first dashboard with English toggle.
-- 30-second scan cycle and manual scan.
-- Public Binance Spot and USDⓈ-M Futures ticker/candle data, with Bybit public linear ticker fallback.
-- Experimental pre-breakout heuristic from 5-minute volume expansion, recent range compression, short momentum and overextended-move penalty.
-- PWA manifest and service worker.
-- Research/simulation only; no exchange credentials or order placement.
+## Current implementation
+- Arabic-first responsive PWA, install manifest and service worker.
+- Dashboard, Opportunity Radar, Monitoring Room, Market Intelligence, Futures Lab, DEX Radar, AI Brain, Notification Center, Backtesting status and Settings.
+- FastAPI backend with a 30-second background scan loop, SQLite signal persistence, health/status/opportunities/manual scan endpoints.
+- Public market data adapters: Binance Spot and USDⓈ-M Futures; Bybit public linear ticker fallback.
+- Futures funding rate, current open interest and order-book imbalance are fetched for analyzed Futures candidates when available.
+- DEX Screener latest token-profile discovery is exposed separately and is **not** promoted to a validated trading signal.
+- Explainable pre-move scoring: volume anomaly, range compression, short momentum, trend and late-move rejection.
+- Unit tests for score bounds, explainability and late-move rejection.
+- Paper-only: no exchange keys, order endpoints, execution or live trading.
 
-## Scope and limitations
-Original implementation inspired by public-facing workflows of ChartScout, ClosedCandle, CoinBeacon and CoinMarketGuy. It does not copy proprietary source code, private models, paid datasets or undocumented APIs. DEX-specific feeds, historical Open Interest confirmation, persistent signal outcomes, backend scheduling and Telegram notifications remain follow-on integration work. Current score is a heuristic ranking, not a calibrated probability or guarantee of a future pump.
+## Deploy
+- Static PWA root: `web/`.
+- API service Dockerfile: `backend/Dockerfile`.
+- API endpoints: `/health`, `/api/status`, `/api/opportunities`, `POST /api/scan`.
+- Set API URL in PWA Settings after API deployment.
+- SQLite is currently local to the container unless a persistent disk is mounted. Production multi-instance use should migrate to managed PostgreSQL.
 
-## Run
-Serve this directory over HTTPS or localhost and open `index.html`.
+## Coverage and maturity limits
+- The public ticker universe is discovered from available exchange feeds; deep candle analysis is rate-limited to the top 120 candidates each cycle. The 30-second interval is a scheduler target, not a guarantee that all candidates finish within 30 seconds.
+- Binance is primary. Bybit is currently a fallback, not a fully parallel Spot+Futures adapter. OKX/MEXC adapters remain to be added.
+- DEX integration currently discovers recent token profiles only. It does not yet enumerate every chain/pair or validate contract safety, liquidity depth, holder concentration or honeypot risk. DEX signals remain discovery-only.
+- Derivatives and order-book features are partial and provider/region dependent. Open interest is a current snapshot; historical OI change and long/short ratios are not implemented.
+- Backtesting UI is explicitly marked unavailable until forward-return outcomes and walk-forward validation are implemented. No win-rate claims.
+- AI Brain is a deterministic, explainable rule aggregator, not a trained machine-learning model.
+- Telegram/push notification delivery and persistent user-configured watchlists are not enabled in this build.
+- Scores are heuristic rankings, not calibrated probabilities, financial advice or guarantees.
+
+## Local API run
+```bash
+cd backend
+pip install -r requirements.txt
+PYTHONPATH=. uvicorn main:app --reload
+```
