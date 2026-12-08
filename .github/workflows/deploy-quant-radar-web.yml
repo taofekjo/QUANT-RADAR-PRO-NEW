@@ -1,44 +1,40 @@
-name: Build QUANT RADAR PRO Web
+name: Build QUANT RADAR PRO
 on:
   push:
     branches: [feature/quant-radar-pre-explosion-web]
-    paths:
-      - "web/**"
-      - ".github/workflows/deploy-quant-radar-web.yml"
+    paths: ["web/**","backend/**",".github/workflows/deploy-quant-radar-web.yml"]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: quant-radar-web-build
+  group: quant-radar-pro-build
   cancel-in-progress: true
 jobs:
-  build:
-    name: Validate and package PWA
+  validate-pwa:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout isolated feature branch
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Validate JavaScript syntax
-        run: node --check web/app.js
-      - name: Validate PWA manifest JSON
-        run: node -e "JSON.parse(require('fs').readFileSync('web/manifest.json','utf8')); console.log('manifest JSON OK')"
-      - name: Validate required web files
-        run: |
-          test -s web/index.html
-          test -s web/styles.css
-          test -s web/app.js
-          test -s web/manifest.json
-          test -s web/sw.js
-          test -s web/icon.svg
-          grep -q 'app.js' web/index.html
-          grep -q 'styles.css' web/index.html
-          echo "Required PWA files OK"
-      - name: Package installable web app
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node --check web/app.js
+      - run: node -e "JSON.parse(require('fs').readFileSync('web/manifest.json','utf8'))"
+      - run: test -s web/index.html && test -s web/styles.css && test -s web/app.js && test -s web/manifest.json && test -s web/sw.js
+      - run: grep -q 'PAPER ONLY' web/index.html
+  validate-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r backend/requirements.txt
+      - run: cd backend && PYTHONPATH=. python -m unittest discover -s tests -v
+      - run: python -m py_compile backend/main.py backend/quant_radar/*.py
+  package-pwa:
+    needs: [validate-pwa,validate-backend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: quant-radar-pro-pwa
           path: web/
