@@ -1,4 +1,4 @@
-name: Deploy QUANT RADAR PRO Web
+name: Build QUANT RADAR PRO Web
 on:
   push:
     branches: [feature/quant-radar-pre-explosion-web]
@@ -8,29 +8,39 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: "pages"
+  group: quant-radar-web-build
   cancel-in-progress: true
 jobs:
   build:
+    name: Validate and package PWA
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - name: Checkout isolated feature branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v3
+          node-version: 22
+      - name: Validate JavaScript syntax
+        run: node --check web/app.js
+      - name: Validate PWA manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('web/manifest.json','utf8')); console.log('manifest JSON OK')"
+      - name: Validate required web files
+        run: |
+          test -s web/index.html
+          test -s web/styles.css
+          test -s web/app.js
+          test -s web/manifest.json
+          test -s web/sw.js
+          test -s web/icon.svg
+          grep -q 'app.js' web/index.html
+          grep -q 'styles.css' web/index.html
+          echo "Required PWA files OK"
+      - name: Package installable web app
+        uses: actions/upload-artifact@v4
         with:
-          path: web
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          name: quant-radar-pro-pwa
+          path: web/
+          if-no-files-found: error
+          retention-days: 14
