@@ -1,5 +1,5 @@
 "use strict";
-const $=id=>document.getElementById(id);let API=localStorage.getItem("qr_api")||"",items=[],statusData={},alerts=[],lang="ar",deferredInstall=null;
+const $=id=>document.getElementById(id);let API=localStorage.getItem("qr_api")||"https://quant-radar-pro-api.onrender.com",items=[],statusData={},alerts=[],lang="ar",deferredInstall=null;
 $("year").textContent=new Date().getFullYear();$("apiUrl").value=API;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:8});
