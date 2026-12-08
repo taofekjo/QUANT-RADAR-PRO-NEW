@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: quant-radar-pro-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_PATH
+        value: /var/data/quant_radar.db
+    disk:
+      name: quant-radar-data
+      mountPath: /var/data
+      sizeGB: 1
